@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leitor Acessível - Sem Tontura</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', 'Verdana', sans-serif;
+            background: #eef2f6;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Container principal */
+        .app-container {
+            width: 100%;
+            max-width: 1200px;
+            background: white;
+            border-radius: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        /* ===== MODO CONFIGURAÇÃO ===== */
+        .config-mode {
+            padding: 30px;
+        }
+
+        .config-header {
+            margin-bottom: 25px;
+        }
+
+        .config-header h2 {
+            color: #2d3748;
+            font-weight: 500;
+            font-size: 1.6rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .config-header h2 span {
+            background: #4299e1;
+            color: white;
+            font-size: 0.9rem;
+            padding: 4px 12px;
+            border-radius: 40px;
+        }
+
+        /* Área de texto */
+        .text-input-area {
+            margin-bottom: 25px;
+        }
+
+        .text-input-area label {
+            display: block;
+            color: #4a5568;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+            letter-spacing: 0.5px;
+        }
+
+        .text-box {
+            width: 100%;
+            min-height: 180px;
+            padding: 20px;
+            font-size: 1.2rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 24px;
+            font-family: 'Arial', sans-serif;
+            line-height: 1.6;
+            resize: vertical;
+            white-space: pre-wrap;
+        }
+
+        .text-box:focus {
+            outline: none;
+            border-color: #4299e1;
+        }
+
+        /* Barra de ferramentas */
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            background: #f7fafc;
+            padding: 15px 20px;
+            border-radius: 60px;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 40px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: white;
+            border: 2px solid #e2e8f0;
+            color: #2d3748;
+        }
+
+        .btn:hover {
+            background: #edf2f7;
+        }
+
+        .btn-primary {
+            background: #4299e1;
+            border-color: #4299e1;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #3182ce;
+        }
+
+        /* Toggle maiúscula/minúscula */
+        .case-toggle {
+            background: #edf2f7;
+            border-radius: 40px;
+            padding: 4px;
+            display: inline-flex;
+        }
+
+        .case-option {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: 600;
+            background: transparent;
+            color: #718096;
+        }
+
+        .case-option.active {
+            background: white;
+            color: #2d3748;
+        }
+
+        /* Seletor de cores - SEM EFEITOS */
+        .color-picker {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: white;
+            padding: 5px 15px;
+            border-radius: 40px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .color-option {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.1s;
+        }
+
+        .color-option.active {
+            border-color: #2d3748;
+            transform: scale(1.1);
+        }
+
+        .color-option.yellow { background: #fbbf24; }
+        .color-option.green { background: #4ade80; }
+        .color-option.blue { background: #60a5fa; }
+
+        /* Controles de velocidade */
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: white;
+            padding: 5px 20px;
+            border-radius: 40px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .speed-control input {
+            width: 120px;
+            height: 6px;
+            border-radius: 3px;
+            background: #e2e8f0;
+            outline: none;
+        }
+
+        .speed-control span {
+            font-weight: 600;
+            color: #2d3748;
+            min-width: 45px;
+        }
+
+        /* Status */
+        .config-status {
+            color: #718096;
+            font-size: 0.95rem;
+            margin-top: 15px;
+        }
+
+        /* ===== MODO LEITURA ===== */
+        .reading-mode {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: white;
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+        }
+
+        .reading-mode.active {
+            display: flex;
+        }
+
+        /* Área de leitura - SEM MOVIMENTO */
+        .reading-area {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            background: white;
+            line-height: 1.5; /* Reduzido de 2 para 1.5 */
+        }
+
+        /* Texto completo - ESTÁTICO */
+        .full-text {
+            max-width: 1000px;
+            margin: 0 auto;
+            font-size: 2.5rem; /* Reduzido um pouco para melhor legibilidade */
+            font-weight: 500;
+            color: #1a202c;
+        }
+
+        .text-paragraph {
+            margin-bottom: 0.5em; /* Reduzido de 1.5em para 0.5em */
+            text-align: justify;
+            white-space: pre-wrap;
+        }
+
+        /* Linhas vazias (espaço entre parágrafos) */
+        .text-paragraph.empty-line {
+            height: 0.8em; /* Altura reduzida para espaçamento menor */
+            margin-bottom: 0;
+        }
+
+        /* Palavras - SEM ANIMAÇÃO, apenas cor */
+        .text-word {
+            display: inline-block;
+            transition: background-color 0.1s ease;
+        }
+
+        /* Destaque - APENAS COR */
+        .text-word.highlight-yellow {
+            background: #fbbf24;
+            color: #000000;
+            border-radius: 8px;
+            padding: 0 4px;
+            margin: 0 -2px;
+        }
+
+        .text-word.highlight-green {
+            background: #4ade80;
+            color: #000000;
+            border-radius: 8px;
+            padding: 0 4px;
+            margin: 0 -2px;
+        }
+
+        .text-word.highlight-blue {
+            background: #60a5fa;
+            color: #000000;
+            border-radius: 8px;
+            padding: 0 4px;
+            margin: 0 -2px;
+        }
+
+        .punctuation {
+            display: inline-block;
+        }
+
+        /* BARRA DE CONTROLE - DISCRETA E FIXA */
+        .reading-bar {
+            background: rgba(45, 55, 72, 0.95);
+            backdrop-filter: blur(4px);
+            padding: 12px 25px; /* Reduzido um pouco */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px; /* Reduzido */
+            color: white;
+            flex-wrap: wrap;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .reading-btn {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            width: 45px; /* Reduzido */
+            height: 45px; /* Reduzido */
+            border-radius: 50%;
+            font-size: 1.3rem; /* Reduzido */
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.1s;
+        }
+
+        .reading-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .reading-btn.play {
+            background: #48bb78;
+            width: 55px; /* Reduzido */
+            height: 55px; /* Reduzido */
+            font-size: 1.6rem; /* Reduzido */
+        }
+
+        .reading-btn.exit {
+            background: #f56565;
+        }
+
+        .reading-info {
+            font-size: 1rem; /* Reduzido */
+            background: rgba(255,255,255,0.1);
+            padding: 6px 20px; /* Reduzido */
+            border-radius: 40px;
+            font-weight: 500;
+        }
+
+        .reading-speed {
+            display: flex;
+            align-items: center;
+            gap: 8px; /* Reduzido */
+            background: rgba(255,255,255,0.1);
+            padding: 4px 12px; /* Reduzido */
+            border-radius: 40px;
+        }
+
+        .reading-speed input {
+            width: 90px; /* Reduzido */
+            height: 4px;
+            background: rgba(255,255,255,0.3);
+            outline: none;
+        }
+
+        .reading-speed span {
+            color: white;
+            min-width: 40px; /* Reduzido */
+            font-size: 0.9rem; /* Reduzido */
+        }
+
+        .bt-indicator {
+            background: rgba(72, 187, 120, 0.2);
+            color: #48bb78;
+            padding: 4px 12px; /* Reduzido */
+            border-radius: 40px;
+            font-size: 0.85rem; /* Reduzido */
+            display: flex;
+            align-items: center;
+            gap: 4px; /* Reduzido */
+            border: 1px solid #48bb78;
+        }
+
+        .bt-indicator span {
+            font-size: 1rem; /* Reduzido */
+        }
+
+        @media (max-width: 700px) {
+            .full-text { font-size: 1.8rem; }
+            .reading-area { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- MODO CONFIGURAÇÃO -->
+        <div id="configMode" class="config-mode">
+            <div class="config-header">
+                <h2>
+                    📖 Leitor Acessível 
+                    <span>sem tontura</span>
+                </h2>
+            </div>
+
+            <!-- Área para colar texto -->
+            <div class="text-input-area">
+                <label>📋 Cole seu texto</label>
+                <textarea id="textInput" class="text-box" placeholder="Cole aqui o texto...">Era uma vez uma pequena semente que vivia escondida debaixo da terra. Ela sonhava em conhecer o sol.
+
+Um dia, depois da chuva, a semente começou a brotar. Primeiro uma raiz, depois um caule, e finalmente uma linda flor amarela.
+
+A flor olhou para o céu e sorriu. Ela havia conseguido!
+
+Agora com acentuação: coração, avó, maçã, pêssego, àquela, içada, chão, ímã, órfão.</textarea>
+            </div>
+
+            <!-- Barra de ferramentas -->
+            <div class="toolbar">
+                <button class="btn btn-primary" id="startReadingBtn">
+                    ▶️ Iniciar Leitura
+                </button>
+                
+                <div class="case-toggle" id="caseToggle">
+                    <button class="case-option active" id="uppercaseOption">Aa</button>
+                    <button class="case-option" id="lowercaseOption">aa</button>
+                </div>
+                
+                <!-- Seletor de CORES -->
+                <div class="color-picker">
+                    <div class="color-option yellow active" id="colorYellow" title="Amarelo"></div>
+                    <div class="color-option green" id="colorGreen" title="Verde"></div>
+                    <div class="color-option blue" id="colorBlue" title="Azul"></div>
+                </div>
+                
+                <div class="speed-control">
+                    <label>⚡</label>
+                    <input type="range" id="configSpeed" min="500" max="2500" value="1200" step="50">
+                    <span id="configSpeedValue">1.2s</span>
+                </div>
+            </div>
+
+            <!-- Status -->
+            <div class="config-status" id="configStatus">
+                Pronto. Texto com vários parágrafos.
+            </div>
+        </div>
+    </div>
+
+    <!-- MODO LEITURA -->
+    <div id="readingMode" class="reading-mode">
+        <!-- Área do texto -->
+        <div class="reading-area" id="readingArea">
+            <div class="full-text" id="fullTextContainer"></div>
+        </div>
+        
+        <!-- Barra de controle -->
+        <div class="reading-bar">
+            <button class="reading-btn" id="readingPrevBtn" title="Anterior (←)">⏮️</button>
+            <button class="reading-btn play" id="readingPlayBtn" title="Play/Pause">▶️</button>
+            <button class="reading-btn" id="readingNextBtn" title="Próxima (→)">⏭️</button>
+            
+            <span class="reading-info" id="readingInfo">0/0</span>
+            
+            <!-- Indicador Bluetooth -->
+            <div class="bt-indicator" id="btIndicator" title="Passador Bluetooth detectado">
+                <span>🔄</span> Bluetooth
+            </div>
+            
+            <div class="reading-speed">
+                <input type="range" id="readingSpeed" min="500" max="2500" value="1200" step="50">
+                <span id="readingSpeedValue">1.2s</span>
+            </div>
+            
+            <button class="reading-btn exit" id="exitReadingBtn" title="Sair (ESC)">✕</button>
+        </div>
+    </div>
+
+    <script>
+        class LeitorAcessivel {
+            constructor() {
+                // Estado
+                this.textoOriginal = '';
+                this.paragrafos = [];
+                this.palavras = [];
+                this.indiceAtual = 0;
+                this.animando = false;
+                this.intervalo = null;
+                this.velocidade = 1200;
+                this.maiusculo = true;
+                this.corAtual = 'yellow';
+                
+                // Elementos
+                this.textInput = document.getElementById('textInput');
+                this.configStatus = document.getElementById('configStatus');
+                this.uppercaseOption = document.getElementById('uppercaseOption');
+                this.lowercaseOption = document.getElementById('lowercaseOption');
+                this.configSpeed = document.getElementById('configSpeed');
+                this.configSpeedValue = document.getElementById('configSpeedValue');
+                
+                // Cores
+                this.colorYellow = document.getElementById('colorYellow');
+                this.colorGreen = document.getElementById('colorGreen');
+                this.colorBlue = document.getElementById('colorBlue');
+                
+                // Leitura
+                this.readingMode = document.getElementById('readingMode');
+                this.fullTextContainer = document.getElementById('fullTextContainer');
+                this.readingInfo = document.getElementById('readingInfo');
+                this.readingPlayBtn = document.getElementById('readingPlayBtn');
+                this.readingSpeed = document.getElementById('readingSpeed');
+                this.readingSpeedValue = document.getElementById('readingSpeedValue');
+                this.btIndicator = document.getElementById('btIndicator');
+                
+                this.initEventos();
+                this.atualizarStatus();
+                this.detectarBluetooth();
+            }
+            
+            initEventos() {
+                // Botão iniciar
+                document.getElementById('startReadingBtn').addEventListener('click', () => this.iniciarLeitura());
+                
+                // Maiúscula/minúscula
+                this.uppercaseOption.addEventListener('click', () => {
+                    this.maiusculo = true;
+                    this.uppercaseOption.classList.add('active');
+                    this.lowercaseOption.classList.remove('active');
+                    this.atualizarTexto();
+                });
+                
+                this.lowercaseOption.addEventListener('click', () => {
+                    this.maiusculo = false;
+                    this.lowercaseOption.classList.add('active');
+                    this.uppercaseOption.classList.remove('active');
+                    this.atualizarTexto();
+                });
+                
+                // Seleção de cores
+                this.colorYellow.addEventListener('click', () => this.selecionarCor('yellow'));
+                this.colorGreen.addEventListener('click', () => this.selecionarCor('green'));
+                this.colorBlue.addEventListener('click', () => this.selecionarCor('blue'));
+                
+                // Speed config
+                this.configSpeed.addEventListener('input', (e) => {
+                    this.velocidade = parseInt(e.target.value);
+                    this.configSpeedValue.textContent = (this.velocidade / 1000).toFixed(1) + 's';
+                });
+                
+                // Botões de leitura
+                document.getElementById('readingPrevBtn').addEventListener('click', () => this.palavraAnterior());
+                document.getElementById('readingPlayBtn').addEventListener('click', () => this.togglePlay());
+                document.getElementById('readingNextBtn').addEventListener('click', () => this.proximaPalavra());
+                document.getElementById('exitReadingBtn').addEventListener('click', () => this.sairModoLeitura());
+                
+                // Clique na área de leitura
+                document.getElementById('readingArea').addEventListener('click', (e) => {
+                    if (e.target.closest('.reading-bar')) return;
+                    this.proximaPalavra();
+                });
+                
+                // Speed na leitura
+                this.readingSpeed.addEventListener('input', (e) => {
+                    this.velocidade = parseInt(e.target.value);
+                    this.readingSpeedValue.textContent = (this.velocidade / 1000).toFixed(1) + 's';
+                    
+                    if (this.animando) {
+                        this.pararAnimacao();
+                        this.iniciarAnimacao();
+                    }
+                });
+                
+                // Atualizar status ao digitar
+                this.textInput.addEventListener('input', () => this.atualizarStatus());
+                
+                // ATALHOS DE TECLADO + PASSADOR BLUETOOTH
+                document.addEventListener('keydown', (e) => {
+                    if (!this.readingMode.classList.contains('active')) return;
+                    
+                    // Espaço ou seta direita para avançar
+                    if (e.code === 'Space' || e.code === 'ArrowRight') {
+                        e.preventDefault();
+                        this.proximaPalavra();
+                    }
+                    
+                    // Seta esquerda para voltar
+                    if (e.code === 'ArrowLeft') {
+                        e.preventDefault();
+                        this.palavraAnterior();
+                    }
+                    
+                    // ESC para sair
+                    if (e.code === 'Escape') {
+                        this.sairModoLeitura();
+                    }
+                });
+                
+                // SUPORTE A PASSADORES BLUETOOTH (simula teclas)
+                document.addEventListener('keydown', (e) => {
+                    if (!this.readingMode.classList.contains('active')) return;
+                    
+                    // PageDown ou botões de avanço
+                    if (e.code === 'PageDown' || e.key === 'MediaTrackNext') {
+                        e.preventDefault();
+                        this.proximaPalavra();
+                    }
+                    
+                    // PageUp ou botões de retroceder
+                    if (e.code === 'PageUp' || e.key === 'MediaTrackPrevious') {
+                        e.preventDefault();
+                        this.palavraAnterior();
+                    }
+                    
+                    // Play/Pause
+                    if (e.code === 'MediaPlayPause') {
+                        e.preventDefault();
+                        this.togglePlay();
+                    }
+                });
+            }
+            
+            // Detectar se há passador Bluetooth (simulação)
+            detectarBluetooth() {
+                this.btIndicator.style.display = 'flex';
+            }
+            
+            selecionarCor(cor) {
+                this.corAtual = cor;
+                
+                [this.colorYellow, this.colorGreen, this.colorBlue].forEach(el => {
+                    el.classList.remove('active');
+                });
+                
+                if (cor === 'yellow') this.colorYellow.classList.add('active');
+                if (cor === 'green') this.colorGreen.classList.add('active');
+                if (cor === 'blue') this.colorBlue.classList.add('active');
+                
+                if (this.readingMode.classList.contains('active')) {
+                    this.destacarPalavraAtual();
+                }
+            }
+            
+            converterCase(texto) {
+                if (!texto) return '';
+                return this.maiusculo ? texto.toUpperCase() : texto.toLowerCase();
+            }
+            
+            atualizarTexto() {
+                const texto = this.textInput.value;
+                this.textInput.value = this.converterCase(texto);
+                this.atualizarStatus();
+            }
+            
+            atualizarStatus() {
+                const texto = this.textInput.value.trim();
+                if (!texto) {
+                    this.configStatus.textContent = 'Nenhum texto. Cole um texto acima.';
+                    return;
+                }
+                
+                // Conta parágrafos baseado em quebras de linha
+                const linhas = texto.split('\n');
+                const paragrafos = texto.split(/\n\s*\n/).filter(p => p.trim().length > 0);
+                const palavras = texto.split(/\s+/).filter(p => p.length > 0);
+                
+                this.configStatus.textContent = `${paragrafos.length} parágrafo(s), ${palavras.length} palavra(s). ${linhas.length} linha(s)`;
+            }
+            
+            processarTexto() {
+                const texto = this.textInput.value;
+                if (!texto.trim()) return false;
+                
+                const textoCase = this.converterCase(texto);
+                
+                // Mantém a estrutura original de linhas
+                this.paragrafos = textoCase.split('\n').filter(linha => linha.trim().length > 0);
+                if (this.paragrafos.length === 0 && textoCase.length > 0) {
+                    this.paragrafos = [textoCase];
+                }
+                
+                // EXTRAI PALAVRAS - VERSÃO CORRIGIDA PARA PORTUGUÊS
+                this.palavras = [];
+                // Regex que reconhece palavras com acentos e ç em português
+                const regexPalavras = /[a-zA-ZáéíóúâêîôûãõàèìòùäëïöüçñÁÉÍÓÚÂÊÎÔÛÃÕÀÈÌÒÙÄËÏÖÜÇÑ]+/g;
+                
+                this.paragrafos.forEach(paragrafo => {
+                    const palavrasParagrafo = paragrafo.match(regexPalavras) || [];
+                    palavrasParagrafo.forEach(p => this.palavras.push(p));
+                });
+                
+                return this.palavras.length > 0;
+            }
+            
+            renderizarTextoCompleto() {
+                let html = '';
+                const textoCase = this.converterCase(this.textInput.value);
+                const linhas = textoCase.split('\n');
+                
+                // Regex para português (palavras acentuadas + ç)
+                const regexPalavras = /([a-zA-ZáéíóúâêîôûãõàèìòùäëïöüçñÁÉÍÓÚÂÊÎÔÛÃÕÀÈÌÒÙÄËÏÖÜÇÑ]+)/g;
+                
+                linhas.forEach(linha => {
+                    if (linha.trim() === '') {
+                        // Linha vazia - espaço menor entre parágrafos
+                        html += '<div class="text-paragraph empty-line">&nbsp;</div>';
+                        return;
+                    }
+                    
+                    html += '<div class="text-paragraph">';
+                    
+                    // Divide o parágrafo mantendo palavras e pontuação
+                    let lastIndex = 0;
+                    let match;
+                    
+                    // Reset da regex
+                    regexPalavras.lastIndex = 0;
+                    
+                    while ((match = regexPalavras.exec(linha)) !== null) {
+                        // Texto antes da palavra
+                        const antes = linha.substring(lastIndex, match.index);
+                        if (antes) {
+                            // Divide a pontuação e espaços em caracteres individuais
+                            for (let char of antes) {
+                                if (char === ' ') {
+                                    html += ' ';
+                                } else if (/[.,!?;:()"'\-\n\r]/.test(char)) {
+                                    html += `<span class="punctuation">${char}</span>`;
+                                } else {
+                                    html += char;
+                                }
+                            }
+                        }
+                        
+                        // A palavra encontrada
+                        html += `<span class="text-word">${match[0]}</span>`;
+                        
+                        lastIndex = match.index + match[0].length;
+                    }
+                    
+                    // Restante do texto após a última palavra
+                    const resto = linha.substring(lastIndex);
+                    if (resto) {
+                        for (let char of resto) {
+                            if (char === ' ') {
+                                html += ' ';
+                            } else if (/[.,!?;:()"'\-\n\r]/.test(char)) {
+                                html += `<span class="punctuation">${char}</span>`;
+                            } else {
+                                html += char;
+                            }
+                        }
+                    }
+                    
+                    html += '</div>';
+                });
+                
+                this.fullTextContainer.innerHTML = html;
+            }
+            
+            destacarPalavraAtual() {
+                document.querySelectorAll('.text-word').forEach(el => {
+                    el.classList.remove('highlight-yellow', 'highlight-green', 'highlight-blue');
+                });
+                
+                if (this.palavras.length === 0) return;
+                
+                const classeDestaque = `highlight-${this.corAtual}`;
+                const todosSpans = document.querySelectorAll('.text-word');
+                
+                if (this.indiceAtual < todosSpans.length) {
+                    todosSpans[this.indiceAtual].classList.add(classeDestaque);
+                    
+                    // Rolagem suave para a palavra destacada
+                    todosSpans[this.indiceAtual].scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'center'
+                    });
+                }
+                
+                this.readingInfo.textContent = `${this.indiceAtual + 1}/${this.palavras.length}`;
+            }
+            
+            iniciarLeitura() {
+                if (!this.processarTexto()) {
+                    alert('Cole um texto primeiro!');
+                    return;
+                }
+                
+                this.indiceAtual = 0;
+                this.animando = false;
+                
+                this.renderizarTextoCompleto();
+                
+                setTimeout(() => {
+                    this.destacarPalavraAtual();
+                }, 50);
+                
+                this.readingSpeed.value = this.velocidade;
+                this.readingSpeedValue.textContent = (this.velocidade / 1000).toFixed(1) + 's';
+                this.readingPlayBtn.innerHTML = '▶️';
+                
+                this.readingMode.classList.add('active');
+            }
+            
+            sairModoLeitura() {
+                this.pararAnimacao();
+                this.readingMode.classList.remove('active');
+                this.animando = false;
+            }
+            
+            proximaPalavra() {
+                if (this.palavras.length === 0) return;
+                
+                this.indiceAtual = (this.indiceAtual + 1) % this.palavras.length;
+                this.destacarPalavraAtual();
+            }
+            
+            palavraAnterior() {
+                if (this.palavras.length === 0) return;
+                
+                this.indiceAtual = (this.indiceAtual - 1 + this.palavras.length) % this.palavras.length;
+                this.destacarPalavraAtual();
+            }
+            
+            togglePlay() {
+                if (this.palavras.length === 0) return;
+                
+                if (this.animando) {
+                    this.pararAnimacao();
+                    this.readingPlayBtn.innerHTML = '▶️';
+                } else {
+                    this.iniciarAnimacao();
+                    this.readingPlayBtn.innerHTML = '⏸️';
+                }
+            }
+            
+            iniciarAnimacao() {
+                if (this.animando) return;
+                
+                this.animando = true;
+                this.intervalo = setInterval(() => {
+                    this.proximaPalavra();
+                }, this.velocidade);
+            }
+            
+            pararAnimacao() {
+                if (this.intervalo) {
+                    clearInterval(this.intervalo);
+                    this.intervalo = null;
+                }
+                this.animando = false;
+            }
+        }
+        
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', () => {
+            new LeitorAcessivel();
+        });
+    </script>
+</body>
+</html>
